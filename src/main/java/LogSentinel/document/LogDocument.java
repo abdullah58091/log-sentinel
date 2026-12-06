@@ -2,10 +2,12 @@ package LogSentinel.document;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.elasticsearch.annotations.Document;
+import org.springframework.data.elasticsearch.annotations.Setting;
 
 import java.time.LocalDateTime;
 
 @Document(indexName = "logs")
+@Setting(useServerConfiguration = true)
 public class LogDocument {
 
     @Id
