@@ -1,5 +1,6 @@
 package LogSentinel.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,12 +13,19 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.util.Arrays;
 import java.util.List;
 
 @Configuration
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    // Comma-separated list of allowed frontend URLs.
+    // Local default: http://localhost:5173
+    // Production: set APP_CORS_ALLOWED_ORIGINS in the hosting dashboard
+    @Value("${app.cors.allowed-origins:http://localhost:5173}")
+    private String allowedOrigins;
 
     public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
@@ -33,17 +41,18 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(
-                List.of("http://localhost:5173")
-        );
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList();
+
+        configuration.setAllowedOrigins(origins);
 
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
         );
 
-        configuration.setAllowedHeaders(
-                List.of("*")
-        );
+        configuration.setAllowedHeaders(List.of("*"));
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
@@ -54,32 +63,27 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(
-            HttpSecurity http
-    ) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-                // Disable CSRF because this application uses JWT
+                // CSRF disabled because the app uses stateless JWT
                 .csrf(csrf -> csrf.disable())
 
-                // Enable CORS configuration
                 .cors(cors -> {})
 
-                // Disable form-based login
                 .formLogin(form -> form.disable())
 
-                // Disable HTTP Basic authentication
                 .httpBasic(basic -> basic.disable())
 
-                // Use stateless JWT authentication
                 .sessionManagement(session ->
-                        session.sessionCreationPolicy(
-                                SessionCreationPolicy.STATELESS
-                        )
+                        session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
 
-                // Authorization rules
                 .authorizeHttpRequests(auth -> auth
+
+                        // Health check used by the hosting platform
+                        .requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/info")
+                        .permitAll()
 
                         // Public authentication endpoints
                         .requestMatchers("/api/auth/**").permitAll()
@@ -87,8 +91,8 @@ public class SecurityConfig {
                         // AI chatbot endpoints
                         .requestMatchers("/api/ai/**").permitAll()
 
-                        // Spring Boot Actuator endpoints
-                        .requestMatchers("/actuator/**").permitAll()
+                        // Error endpoint
+                        .requestMatchers("/error").permitAll()
 
                         // Log processing requires ADMIN or DEVELOPER
                         .requestMatchers("/api/log-processing")
@@ -98,14 +102,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/incidents/**")
                         .hasRole("ADMIN")
 
-                        // Error endpoint
-                        .requestMatchers("/error").permitAll()
-
                         // Everything else requires authentication
                         .anyRequest().authenticated()
                 )
 
-                // JWT authentication filter
                 .addFilterBefore(
                         jwtAuthenticationFilter,
                         UsernamePasswordAuthenticationFilter.class
