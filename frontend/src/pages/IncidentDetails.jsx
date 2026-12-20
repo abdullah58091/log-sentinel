@@ -14,7 +14,7 @@ function IncidentDetails() {
                 const token = localStorage.getItem('token')
 
                 const response = await fetch(
-                    `http://localhost:8080/api/incidents/${id}`,
+                    `/api/incidents/${id}`,
                     {
                         method: 'GET',
                         headers: {

@@ -18,7 +18,7 @@ function Dashboard() {
         const token = localStorage.getItem('token')
 
         const response = await fetch(
-            'http://localhost:8080/api/dashboard/summary',
+            '/api/dashboard/summary',
             {
               method: 'GET',
               headers: {

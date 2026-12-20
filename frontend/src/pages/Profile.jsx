@@ -11,7 +11,7 @@ function Profile() {
                 const token = localStorage.getItem('token')
 
                 const response = await fetch(
-                    'http://localhost:8080/api/profile',
+                    '/api/profile',
                     {
                         method: 'GET',
                         headers: {
