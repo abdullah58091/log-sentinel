@@ -1,4 +1,4 @@
-package LogSentinel.config;
+ package LogSentinel.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +14,7 @@ public class ElasticsearchConfig extends ElasticsearchConfiguration {
     @Value("${SPRING_ELASTICSEARCH_URIS}")
     private String elasticsearchUrl;
 
-    @Value("${SPRING_ELASTICSEARCH_API_KEY}")
+    @Value("${SPRING_ELASTICSEARCH_API_KEY:}")
     private String apiKey;
 
     @Override
@@ -31,9 +31,6 @@ public class ElasticsearchConfig extends ElasticsearchConfiguration {
         String pathPrefix = uri.getPath()
                 .replaceAll("^/|/$", "");
 
-        HttpHeaders headers = new HttpHeaders();
-        headers.add("Authorization", "ApiKey " + apiKey);
-
         ClientConfiguration.MaybeSecureClientConfigurationBuilder builder =
                 ClientConfiguration.builder()
                         .connectedTo(host);
@@ -47,8 +44,12 @@ public class ElasticsearchConfig extends ElasticsearchConfiguration {
             secureBuilder.withPathPrefix(pathPrefix);
         }
 
-        return secureBuilder
-                .withDefaultHeaders(headers)
-                .build();
+        if (apiKey != null && !apiKey.isBlank()) {
+            HttpHeaders headers = new HttpHeaders();
+            headers.add("Authorization", "ApiKey " + apiKey);
+            secureBuilder.withDefaultHeaders(headers);
+        }
+
+        return secureBuilder.build();
     }
 }

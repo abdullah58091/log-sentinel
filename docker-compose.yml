@@ -83,6 +83,7 @@ services:
 
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_SSL: "false"
 
       SPRING_ELASTICSEARCH_URIS: http://elasticsearch:9200
 
