@@ -1,7 +1,7 @@
 # log-sentinel
 AI-Powered Log Analysis & Incident Management Platform
 
-Developed by Abdullah and Sadik
+Developed by Abdullah 
 
 In this project using  many of tools
 .MYSQL
