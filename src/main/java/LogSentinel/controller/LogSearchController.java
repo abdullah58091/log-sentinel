@@ -6,12 +6,13 @@ import LogSentinel.document.LogDocument;
 import LogSentinel.service.LogSearchService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.context.annotation.Profile;
 import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/search/logs")
+@Profile("!prod")
 public class LogSearchController {
 
     private final LogSearchService logSearchService;
