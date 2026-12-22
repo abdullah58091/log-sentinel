@@ -8,11 +8,9 @@ import java.util.List;
 public interface NotificationRepository
         extends JpaRepository<Notification, Long> {
 
-    List<Notification> findByUserIdOrderByCreatedAtDesc(
-            Long userId
-    );
+    List<Notification> findByUserIdOrderByCreatedAtDesc(Long userId);
 
-    long countByUserIdAndReadFalse(
-            Long userId
-    );
+    long countByUserIdAndReadFalse(Long userId);
+
+    void deleteByIncident_Id(Long incidentId);
 }

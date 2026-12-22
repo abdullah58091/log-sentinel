@@ -10,7 +10,10 @@ import LogSentinel.enums.Severity;
 import LogSentinel.exception.IncidentNotFoundException;
 import LogSentinel.repository.IncidentRepository;
 import LogSentinel.repository.LogRepository;
+import LogSentinel.repository.NotificationRepository;
+
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,27 +23,26 @@ public class IncidentService {
 
     private final IncidentRepository incidentRepository;
     private final LogRepository logRepository;
+    private final NotificationRepository notificationRepository;
     private final NotificationService notificationService;
 
     public IncidentService(
             IncidentRepository incidentRepository,
             LogRepository logRepository,
+            NotificationRepository notificationRepository,
             NotificationService notificationService) {
 
         this.incidentRepository = incidentRepository;
         this.logRepository = logRepository;
+        this.notificationRepository = notificationRepository;
         this.notificationService = notificationService;
     }
 
-    public IncidentResponse createIncident(
-            CreateIncidentRequest request) {
+    public IncidentResponse createIncident(CreateIncidentRequest request) {
 
-        Log relatedLog = logRepository.findById(
-                request.getRelatedLogId()
-        ).orElseThrow(() ->
-                new IncidentNotFoundException(
-                        "Related log not found with id: "
-                                + request.getRelatedLogId()
+        Log relatedLog = logRepository.findById(request.getRelatedLogId())
+                .orElseThrow(() -> new IncidentNotFoundException(
+                        "Related log not found with id: " + request.getRelatedLogId()
                 ));
 
         Incident incident = new Incident();
@@ -56,10 +58,8 @@ public class IncidentService {
         incident.setCreatedAt(now);
         incident.setUpdatedAt(now);
 
-        Incident savedIncident =
-                incidentRepository.save(incident);
+        Incident savedIncident = incidentRepository.save(incident);
 
-        // Create notification after incident is successfully saved
         notificationService.createIncidentNotification(savedIncident);
 
         return mapToResponse(savedIncident);
@@ -71,28 +71,19 @@ public class IncidentService {
 
         Incident incident = new Incident();
 
-        incident.setTitle(
-                "Automatic Incident: " + relatedLog.getMessage()
-        );
-
-        incident.setDescription(
-                relatedLog.getMessage()
-        );
-
+        incident.setTitle("Automatic Incident: " + relatedLog.getMessage());
+        incident.setDescription(relatedLog.getMessage());
         incident.setSeverity(severity);
         incident.setStatus(IncidentStatus.OPEN);
+        incident.setRelatedLog(relatedLog);
 
         LocalDateTime now = LocalDateTime.now();
 
         incident.setCreatedAt(now);
         incident.setUpdatedAt(now);
 
-        incident.setRelatedLog(relatedLog);
+        Incident savedIncident = incidentRepository.save(incident);
 
-        Incident savedIncident =
-                incidentRepository.save(incident);
-
-        // Create notification after automatic incident is saved
         notificationService.createIncidentNotification(savedIncident);
 
         return mapToResponse(savedIncident);
@@ -109,10 +100,9 @@ public class IncidentService {
     public IncidentResponse getIncidentById(Long id) {
 
         Incident incident = incidentRepository.findById(id)
-                .orElseThrow(() ->
-                        new IncidentNotFoundException(
-                                "Incident not found with id: " + id
-                        ));
+                .orElseThrow(() -> new IncidentNotFoundException(
+                        "Incident not found with id: " + id
+                ));
 
         return mapToResponse(incident);
     }
@@ -122,16 +112,14 @@ public class IncidentService {
             UpdateIncidentRequest request) {
 
         Incident incident = incidentRepository.findById(id)
-                .orElseThrow(() ->
-                        new IncidentNotFoundException(
-                                "Incident not found with id: " + id
-                        ));
+                .orElseThrow(() -> new IncidentNotFoundException(
+                        "Incident not found with id: " + id
+                ));
 
         incident.setStatus(request.getStatus());
         incident.setUpdatedAt(LocalDateTime.now());
 
-        Incident updatedIncident =
-                incidentRepository.save(incident);
+        Incident updatedIncident = incidentRepository.save(incident);
 
         return mapToResponse(updatedIncident);
     }
@@ -139,20 +127,19 @@ public class IncidentService {
     public IncidentResponse resolveIncident(Long id) {
 
         Incident incident = incidentRepository.findById(id)
-                .orElseThrow(() ->
-                        new IncidentNotFoundException(
-                                "Incident not found with id: " + id
-                        ));
+                .orElseThrow(() -> new IncidentNotFoundException(
+                        "Incident not found with id: " + id
+                ));
 
         incident.setStatus(IncidentStatus.RESOLVED);
         incident.setUpdatedAt(LocalDateTime.now());
 
-        Incident updatedIncident =
-                incidentRepository.save(incident);
+        Incident updatedIncident = incidentRepository.save(incident);
 
         return mapToResponse(updatedIncident);
     }
 
+    @Transactional
     public void deleteIncident(Long id) {
 
         if (!incidentRepository.existsById(id)) {
@@ -161,11 +148,14 @@ public class IncidentService {
             );
         }
 
+        // Delete dependent notifications first
+        notificationRepository.deleteByIncident_Id(id);
+
+        // Delete incident after its notifications are removed
         incidentRepository.deleteById(id);
     }
 
-    private IncidentResponse mapToResponse(
-            Incident incident) {
+    private IncidentResponse mapToResponse(Incident incident) {
 
         Long relatedLogId =
                 incident.getRelatedLog() != null
