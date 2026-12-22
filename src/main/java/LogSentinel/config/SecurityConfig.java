@@ -100,7 +100,7 @@ public class SecurityConfig {
 
                         // Incident management requires ADMIN
                         .requestMatchers("/api/incidents/**")
-                        .hasRole("ADMIN")
+                        .hasAnyRole("ADMIN", "DEVELOPER")
 
                         // Everything else requires authentication
                         .anyRequest().authenticated()
@@ -114,3 +114,4 @@ public class SecurityConfig {
         return http.build();
     }
 }
+
