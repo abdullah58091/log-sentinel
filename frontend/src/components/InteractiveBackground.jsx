@@ -1,337 +1,288 @@
 import { useEffect, useRef } from 'react'
 
 function InteractiveBackground() {
-  const canvasRef = useRef(null)
 
-  useEffect(() => {
-    const canvas = canvasRef.current
-    const ctx = canvas.getContext('2d')
+    const canvasRef = useRef(null)
 
-    let animationFrameId
-    let stars = []
+    useEffect(() => {
 
-    const mouse = {
-      x: null,
-      y: null,
-    }
+        const canvas = canvasRef.current
+        const ctx = canvas.getContext('2d')
 
-    const config = {
-      starCount: 500,
-      speed: 8,
-    }
+        let animationFrameId
+        let width = 0
+        let height = 0
+        let time = 0
+        let particles = []
 
-    const resizeCanvas = () => {
-      canvas.width = window.innerWidth
-      canvas.height = window.innerHeight
+        const resizeCanvas = () => {
 
-      createStars()
-    }
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
 
-    const createStars = () => {
-      stars = []
+            width = window.innerWidth
+            height = window.innerHeight
 
-      for (let i = 0; i < config.starCount; i++) {
-        stars.push({
-          x: (Math.random() - 0.5) * canvas.width * 2,
-          y: (Math.random() - 0.5) * canvas.height * 2,
-          z: Math.random() * canvas.width,
+            canvas.width = width * dpr
+            canvas.height = height * dpr
 
-          size: Math.random() * 1.8 + 0.4,
+            canvas.style.width = `${width}px`
+            canvas.style.height = `${height}px`
 
-          color:
-            Math.random() < 0.45
-              ? 'blue'
-              : Math.random() < 0.75
-                ? 'purple'
-                : 'white',
-        })
-      }
-    }
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    const handleMouseMove = (event) => {
-      mouse.x = event.clientX
-      mouse.y = event.clientY
-    }
+            particles = []
 
-    const handleMouseLeave = () => {
-      mouse.x = null
-      mouse.y = null
-    }
+            const count = Math.min(
+                Math.floor((width * height) / 9000),
+                180
+            )
 
-    const drawBackground = () => {
-      const gradient = ctx.createRadialGradient(
-        canvas.width / 2,
-        canvas.height / 2,
-        0,
-        canvas.width / 2,
-        canvas.height / 2,
-        Math.max(canvas.width, canvas.height)
-      )
+            for (let i = 0; i < count; i++) {
 
-      gradient.addColorStop(0, '#071f52')
-      gradient.addColorStop(0.35, '#031536')
-      gradient.addColorStop(0.7, '#02091c')
-      gradient.addColorStop(1, '#00030a')
+                particles.push({
 
-      ctx.fillStyle = gradient
-      ctx.fillRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height
-      )
-    }
+                    x: Math.random() * width,
+                    y: Math.random() * height * 0.65,
 
-    const drawCenterGlow = (centerX, centerY) => {
-      const glow = ctx.createRadialGradient(
-        centerX,
-        centerY,
-        0,
-        centerX,
-        centerY,
-        220
-      )
+                    size: Math.random() * 1.5 + 0.5,
 
-      glow.addColorStop(
-        0,
-        'rgba(80, 180, 255, 0.9)'
-      )
+                    opacity: Math.random() * 0.35 + 0.08,
 
-      glow.addColorStop(
-        0.15,
-        'rgba(40, 120, 255, 0.45)'
-      )
+                    speed: Math.random() * 0.15 + 0.03,
 
-      glow.addColorStop(
-        0.4,
-        'rgba(120, 50, 255, 0.15)'
-      )
+                })
 
-      glow.addColorStop(
-        1,
-        'rgba(0, 0, 0, 0)'
-      )
+            }
 
-      ctx.fillStyle = glow
+        }
 
-      ctx.beginPath()
-      ctx.arc(
-        centerX,
-        centerY,
-        220,
-        0,
-        Math.PI * 2
-      )
-      ctx.fill()
-    }
 
-    const drawStar = (star, centerX, centerY) => {
-      const previousZ = star.z
+        // Background Gradient
+        const drawBackground = () => {
 
-      star.z -= config.speed
+            const gradient = ctx.createLinearGradient(
+                0,
+                0,
+                0,
+                height
+            )
 
-      if (star.z < 1) {
-        star.z = canvas.width
+            gradient.addColorStop(0, '#001a16')
+            gradient.addColorStop(0.55, '#00130f')
+            gradient.addColorStop(1, '#000a09')
 
-        star.x =
-          (Math.random() - 0.5) *
-          canvas.width *
-          2
+            ctx.fillStyle = gradient
 
-        star.y =
-          (Math.random() - 0.5) *
-          canvas.height *
-          2
-      }
+            ctx.fillRect(0, 0, width, height)
 
-      let targetX = centerX
-      let targetY = centerY
+            // Top Green Glow
+            const glow = ctx.createRadialGradient(
+                width / 2,
+                height * 0.15,
+                0,
+                width / 2,
+                height * 0.15,
+                width * 0.65
+            )
 
-      if (mouse.x !== null && mouse.y !== null) {
-        targetX +=
-          (mouse.x - centerX) * 0.15
+            glow.addColorStop(0, 'rgba(0, 120, 95, 0.12)')
+            glow.addColorStop(1, 'rgba(0, 0, 0, 0)')
 
-        targetY +=
-          (mouse.y - centerY) * 0.15
-      }
+            ctx.fillStyle = glow
 
-      const scale = 420 / star.z
+            ctx.fillRect(0, 0, width, height)
 
-      const x =
-        targetX +
-        star.x * scale
+        }
 
-      const y =
-        targetY +
-        star.y * scale
 
-      const previousScale =
-        420 / previousZ
+        // Background Dots
+        const drawParticles = () => {
 
-      const previousX =
-        targetX +
-        star.x * previousScale
+            particles.forEach((particle) => {
 
-      const previousY =
-        targetY +
-        star.y * previousScale
+                particle.y += particle.speed
 
-      if (
-        x < -200 ||
-        x > canvas.width + 200 ||
-        y < -200 ||
-        y > canvas.height + 200
-      ) {
-        return
-      }
+                if (particle.y > height * 0.75) {
+                    particle.y = 0
+                }
 
-      const depth =
-        1 - star.z / canvas.width
+                ctx.beginPath()
 
-      const length =
-        5 + depth * 90
+                ctx.arc(
+                    particle.x,
+                    particle.y,
+                    particle.size,
+                    0,
+                    Math.PI * 2
+                )
 
-      const dx = x - previousX
-      const dy = y - previousY
+                ctx.fillStyle = `rgba(120, 210, 190, ${particle.opacity})`
 
-      const distance =
-        Math.sqrt(dx * dx + dy * dy) || 1
+                ctx.fill()
 
-      const directionX = dx / distance
-      const directionY = dy / distance
+            })
 
-      const startX =
-        x - directionX * length
+        }
 
-      const startY =
-        y - directionY * length
 
-      let color
+        // Wireframe Wave
+        const drawWave = (offset, amplitude, frequency, opacity) => {
 
-      if (star.color === 'blue') {
-        color = `rgba(
-          70,
-          150,
-          255,
-          ${0.25 + depth * 0.75}
-        )`
-      } else if (star.color === 'purple') {
-        color = `rgba(
-          220,
-          70,
-          255,
-          ${0.25 + depth * 0.75}
-        )`
-      } else {
-        color = `rgba(
-          240,
-          250,
-          255,
-          ${0.3 + depth * 0.7}
-        )`
-      }
+            const rows = 13
+            const columns = 65
 
-      // Glow
-      ctx.beginPath()
+            const startY = height * 0.68
 
-      ctx.moveTo(startX, startY)
-      ctx.lineTo(x, y)
+            ctx.lineWidth = 0.7
 
-      ctx.strokeStyle = color
-      ctx.lineWidth =
-        0.5 + depth * 3
+            ctx.strokeStyle = `rgba(120, 175, 170, ${opacity})`
 
-      ctx.shadowBlur =
-        5 + depth * 20
+            const points = []
 
-      ctx.shadowColor = color
+            for (let row = 0; row < rows; row++) {
 
-      ctx.stroke()
+                const rowPoints = []
 
-      ctx.shadowBlur = 0
-    }
+                for (let col = 0; col <= columns; col++) {
 
-    const animate = () => {
-      drawBackground()
+                    const x = (col / columns) * width
 
-      let centerX =
-        canvas.width / 2
+                    const normalizedX = (x / width) * 2 - 1
 
-      let centerY =
-        canvas.height / 2
+                    const distance = row / rows
 
-      // Mouse-controlled warp point
-      if (mouse.x !== null && mouse.y !== null) {
-        centerX +=
-          (mouse.x - centerX) * 0.08
+                    const wave =
 
-        centerY +=
-          (mouse.y - centerY) * 0.08
-      }
+                        Math.sin(
+                            normalizedX * frequency +
+                            time * 0.0005 +
+                            offset
+                        ) * amplitude * (0.3 + distance)
 
-      drawCenterGlow(
-        centerX,
-        centerY
-      )
+                        +
 
-      stars.forEach((star) => {
-        drawStar(
-          star,
-          centerX,
-          centerY
-        )
-      })
+                        Math.cos(
+                            normalizedX * 4 +
+                            time * 0.0003
+                        ) * amplitude * 0.18
 
-      animationFrameId =
-        requestAnimationFrame(animate)
-    }
+                    const y =
 
-    resizeCanvas()
-    animate()
+                        startY +
+                        distance * height * 0.3 +
+                        wave * (0.4 + distance)
 
-    window.addEventListener(
-      'resize',
-      resizeCanvas
+                    rowPoints.push({ x, y })
+
+                }
+
+                points.push(rowPoints)
+
+            }
+
+
+            // Horizontal Lines
+            points.forEach((row) => {
+
+                ctx.beginPath()
+
+                row.forEach((point, index) => {
+
+                    if (index === 0) {
+                        ctx.moveTo(point.x, point.y)
+                    } else {
+                        ctx.lineTo(point.x, point.y)
+                    }
+
+                })
+
+                ctx.stroke()
+
+            })
+
+
+            // Vertical Lines
+            for (let col = 0; col <= columns; col += 2) {
+
+                ctx.beginPath()
+
+                points.forEach((row, rowIndex) => {
+
+                    const point = row[col]
+
+                    if (rowIndex === 0) {
+                        ctx.moveTo(point.x, point.y)
+                    } else {
+                        ctx.lineTo(point.x, point.y)
+                    }
+
+                })
+
+                ctx.stroke()
+
+            }
+
+        }
+
+
+        // Animation Loop
+        const animate = () => {
+
+            time++
+
+            drawBackground()
+
+            drawParticles()
+
+            drawWave(
+                0,
+                95,
+                5,
+                0.17
+            )
+
+            drawWave(
+                2,
+                70,
+                7,
+                0.10
+            )
+
+            animationFrameId = requestAnimationFrame(animate)
+
+        }
+
+
+        resizeCanvas()
+
+        animate()
+
+        window.addEventListener('resize', resizeCanvas)
+
+        return () => {
+
+            cancelAnimationFrame(animationFrameId)
+
+            window.removeEventListener(
+                'resize',
+                resizeCanvas
+            )
+
+        }
+
+    }, [])
+
+
+    return (
+
+        <canvas
+            ref={canvasRef}
+            className="login-background-canvas"
+            aria-hidden="true"
+        />
+
     )
 
-    window.addEventListener(
-      'mousemove',
-      handleMouseMove
-    )
-
-    window.addEventListener(
-      'mouseleave',
-      handleMouseLeave
-    )
-
-    return () => {
-      cancelAnimationFrame(
-        animationFrameId
-      )
-
-      window.removeEventListener(
-        'resize',
-        resizeCanvas
-      )
-
-      window.removeEventListener(
-        'mousemove',
-        handleMouseMove
-      )
-
-      window.removeEventListener(
-        'mouseleave',
-        handleMouseLeave
-      )
-    }
-  }, [])
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 w-full h-full pointer-events-none"
-    />
-  )
 }
 
 export default InteractiveBackground

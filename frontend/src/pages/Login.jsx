@@ -1,141 +1,286 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import InteractiveBackground from '../components/InteractiveBackground'
 
 function Login() {
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+    const [username, setUsername] = useState('')
+    const [password, setPassword] = useState('')
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [notice, setNotice] = useState('')
 
-  const navigate = useNavigate()
+    const navigate = useNavigate()
 
-  const handleLogin = async (event) => {
-    event.preventDefault()
+    const handleLogin = async (event) => {
+        event.preventDefault()
 
-    try {
-      const response = await fetch(
-        '/api/auth/login',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            username,
-            password,
-          }),
+        setLoading(true)
+        setError('')
+        setNotice('')
+
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username,
+                    password,
+                }),
+            })
+
+            if (!response.ok) {
+                throw new Error('Invalid credentials')
+            }
+
+            const data = await response.json()
+
+            if (!data.token) {
+                throw new Error('Authentication token not received')
+            }
+
+            localStorage.setItem('token', data.token)
+
+            navigate('/dashboard')
+
+        } catch (error) {
+            setError(
+                'Login failed. Please check your email/username and password.'
+            )
+        } finally {
+            setLoading(false)
         }
-      )
-
-      if (!response.ok) {
-        throw new Error('Login failed')
-      }
-
-      const data = await response.json()
-
-      localStorage.setItem('token', data.token)
-
-      navigate('/dashboard')
-    } catch (error) {
-      alert('Login failed. Please check your username and password.')
     }
-  }
 
-  return (
-    <div className="relative min-h-screen overflow-hidden">
+    const handleGoogleLogin = () => {
+        setNotice(
+            'Google Sign In will be available after backend OAuth configuration.'
+        )
+    }
 
-      {/* Magic Background */}
-      <InteractiveBackground />
+    const handleGithubLogin = () => {
+        setNotice(
+            'GitHub Sign In will be available after backend OAuth configuration.'
+        )
+    }
 
-      {/* Login Form */}
-      <div className="relative z-10 min-h-screen flex items-center justify-center px-4">
+    const handleForgotPassword = (event) => {
+        event.preventDefault()
 
-        <div className="w-full max-w-md bg-gray-900/80 backdrop-blur-md border border-purple-500/40 rounded-2xl shadow-2xl p-8">
+        setNotice(
+            'Password recovery is not configured yet. Please contact the administrator.'
+        )
+    }
 
-          {/* Header */}
-          <div className="text-center">
+    return (
+        <div className="login-page">
 
-            <h1 className="text-3xl font-bold text-white">
-              Log Sentinel
-            </h1>
+            <InteractiveBackground />
 
-            <p className="mt-2 text-gray-300">
-              Login to your account
-            </p>
+            {/* NAVBAR */}
 
-          </div>
+            <header className="login-navbar">
 
-          {/* Login Form */}
-          <form
-            onSubmit={handleLogin}
-            className="mt-8 space-y-5"
-          >
+                <Link to="/" className="login-brand">
 
-            {/* Username */}
-            <div>
+                    <div className="login-brand-icon">
+                        LS
+                    </div>
 
-              <label className="block text-sm font-medium text-gray-200">
-                Username
-              </label>
+                    <span>
+                        Log<span className="brand-accent">Sentinel</span>
+                    </span>
 
-              <input
-                type="text"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-                placeholder="Enter your username"
-                className="mt-2 w-full px-4 py-3 bg-gray-800/80 text-white placeholder-gray-400 border border-purple-500/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
-                required
-              />
+                </Link>
 
-            </div>
+                <div className="login-navbar-right">
 
-            {/* Password */}
-            <div>
+                    <span>Don't have an account?</span>
 
-              <label className="block text-sm font-medium text-gray-200">
-                Password
-              </label>
+                    <Link to="/register">
+                        Sign up
+                    </Link>
 
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                placeholder="Enter your password"
-                className="mt-2 w-full px-4 py-3 bg-gray-800/80 text-white placeholder-gray-400 border border-purple-500/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition"
-                required
-              />
+                </div>
 
-            </div>
+            </header>
 
-            {/* Login Button */}
-            <button
-              type="submit"
-              className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition-all duration-300 shadow-lg"
-            >
-              Login
-            </button>
+            {/* LOGIN CONTENT */}
 
-          </form>
+            <main className="login-main">
 
-          {/* Register Link */}
-          <p className="mt-6 text-center text-sm text-gray-300">
+                <div className="login-card">
 
-            Don't have an account?{' '}
+                    <div className="login-card-heading">
 
-            <a
-              href="/register"
-              className="text-purple-400 font-medium hover:text-pink-400 hover:underline"
-            >
-              Register
-            </a>
+                        <h1>Log in to your account</h1>
 
-          </p>
+                    </div>
+
+                    {/* LOGIN FORM */}
+
+                    <form onSubmit={handleLogin}>
+
+                        <div className="login-field">
+
+                            <label htmlFor="username">
+                                Email / Username<span>*</span>
+                            </label>
+
+                            <input
+                                id="username"
+                                type="text"
+                                value={username}
+                                onChange={(event) =>
+                                    setUsername(event.target.value)
+                                }
+                                placeholder="Enter your email or username"
+                                autoComplete="username"
+                                required
+                            />
+
+                        </div>
+
+                        <div className="login-field">
+
+                            <label htmlFor="password">
+                                Password<span>*</span>
+                            </label>
+
+                            <input
+                                id="password"
+                                type="password"
+                                value={password}
+                                onChange={(event) =>
+                                    setPassword(event.target.value)
+                                }
+                                placeholder="Enter your password"
+                                autoComplete="current-password"
+                                required
+                            />
+
+                        </div>
+
+                        {error && (
+                            <div className="login-error">
+                                {error}
+                            </div>
+                        )}
+
+                        <button
+                            type="submit"
+                            className="login-submit"
+                            disabled={loading}
+                        >
+                            {loading ? 'Logging in...' : 'Log In'}
+                        </button>
+
+                    </form>
+
+                    {/* DIVIDER */}
+
+                    <div className="login-divider">
+                        <span></span>
+                    </div>
+
+                    {/* GOOGLE LOGIN */}
+
+                    <button
+                        type="button"
+                        className="login-social-button"
+                        onClick={handleGoogleLogin}
+                    >
+
+                        <svg
+                            viewBox="0 0 48 48"
+                            width="21"
+                            height="21"
+                            aria-hidden="true"
+                        >
+                            <path
+                                fill="#4285F4"
+                                d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15z"
+                            />
+                            <path
+                                fill="#34A853"
+                                d="M24 44c5.5 0 10.1-1.8 13.5-4.8l-6.6-5.1c-1.8 1.2-4.1 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.8v5.2A20 20 0 0 0 24 44z"
+                            />
+                            <path
+                                fill="#FBBC05"
+                                d="M12.6 27.7a12 12 0 0 1 0-7.4v-5.2H5.8a20 20 0 0 0 0 17.8z"
+                            />
+                            <path
+                                fill="#EA4335"
+                                d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8C34.1 6.1 29.5 4 24 4A20 20 0 0 0 5.8 15.1l6.8 5.2C14.2 15.6 18.7 12 24 12z"
+                            />
+                        </svg>
+
+                        <span>Sign In with Google</span>
+
+                    </button>
+
+                    {/* GITHUB LOGIN */}
+
+                    <button
+                        type="button"
+                        className="login-social-button"
+                        onClick={handleGithubLogin}
+                    >
+
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="21"
+                            height="21"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <path d="M12 .8a11.2 11.2 0 0 0-3.54 21.82c.56.1.76-.24.76-.54v-2.1c-3.1.68-3.76-1.32-3.76-1.32-.5-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 .1.76 2.02 3.15 1.43.1-.72.39-1.2.7-1.48-2.48-.28-5.08-1.24-5.08-5.52 0-1.22.43-2.22 1.16-3-.12-.28-.5-1.42.11-2.96 0 0 .95-.3 3.08 1.14a10.7 10.7 0 0 1 5.6 0c2.13-1.44 3.07-1.14 3.07-1.14.61 1.54.23 2.68.12 2.96.72.78 1.15 1.78 1.15 3 0 4.29-2.6 5.23-5.1 5.5.4.35.76 1.02.76 2.06v3.05c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8z" />
+                        </svg>
+
+                        <span>Sign In with GitHub</span>
+
+                    </button>
+
+                    {/* FORGOT PASSWORD */}
+
+                    <div className="login-forgot">
+
+                        <button
+                            type="button"
+                            onClick={handleForgotPassword}
+                        >
+                            Forgot Password?
+                        </button>
+
+                    </div>
+
+                    {/* NOTIFICATION */}
+
+                    {notice && (
+                        <div className="login-notice">
+                            {notice}
+                        </div>
+                    )}
+
+                    {/* FOOTER */}
+
+                    <div className="login-card-footer">
+
+                        <span>Don't have an account?</span>
+
+                        <Link to="/register">
+                            Sign up
+                        </Link>
+
+                    </div>
+
+                </div>
+
+            </main>
 
         </div>
-
-      </div>
-
-    </div>
-  )
+    )
 }
 
 export default Login
