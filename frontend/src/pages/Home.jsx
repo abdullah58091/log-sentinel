@@ -464,7 +464,7 @@ function Home() {
                       <p className="text-cyan-400 text-sm mt-2 font-semibold">
                           Developed by Mohammad Abdullah
                       </p>
-                  </div>
+                  </div>f
 
                     <p className="text-gray-500 text-sm">
                         © {new Date().getFullYear()} Log Sentinel

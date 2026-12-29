@@ -1,21 +1,22 @@
 import { Outlet } from 'react-router-dom'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
+import './Dashboard.css'
 
 function Layout() {
-  return (
-    <div className="min-h-screen bg-gray-100">
-      <Navbar />
+    return (
+        <div className="ls-app">
+            <Navbar />
 
-      <div className="flex">
-        <Sidebar />
+            <div className="ls-body">
+                <Sidebar />
 
-        <main className="flex-1">
-          <Outlet />
-        </main>
-      </div>
-    </div>
-  )
+                <main className="ls-main">
+                    <Outlet />
+                </main>
+            </div>
+        </div>
+    )
 }
 
 export default Layout
